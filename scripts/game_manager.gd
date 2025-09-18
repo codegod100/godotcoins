@@ -1,33 +1,27 @@
-﻿extends Node3D
+extends Node3D
 
 @export var player_scene: PackedScene
-@export var coin_scene: PackedScene
-@export var coin_positions: Array[Vector3] = [
-    Vector3(-4, 0.5, -4),
-    Vector3(0, 0.5, -4),
-    Vector3(4, 0.5, -4),
-    Vector3(-2, 0.5, 0),
-    Vector3(2, 0.5, 0),
-    Vector3(-4, 0.5, 4),
-    Vector3(0, 0.5, 4),
-    Vector3(4, 0.5, 4)
+@export var target_scene: PackedScene
+@export var target_positions: Array[Vector3] = [
+    Vector3(6, 1.2, -8),
+    Vector3(-6, 1.2, -8),
+    Vector3(0, 1.2, -12),
+    Vector3(4, 1.5, -14),
+    Vector3(-4, 1.5, -14)
 ]
 
-var score: int = 0
-var coins_remaining: int = 0
 var player: CharacterBody3D
+var targets_remaining: int = 0
 
-@onready var coins_parent: Node3D = $Coins
 @onready var player_spawn: Node3D = $PlayerSpawn
-@onready var follow_camera: FollowCamera = $FollowCamera
-@onready var score_label: Label = $CanvasLayer/HUD/ScoreLabel
-@onready var message_label: Label = $CanvasLayer/HUD/MessageLabel
+@onready var targets_parent: Node3D = $Targets
+@onready var info_label: Label = $CanvasLayer/HUD/InfoLabel
+@onready var hotbar: Hotbar = $CanvasLayer/HUD/Hotbar
 
 func _ready() -> void:
-    message_label.text = "Collect all the coins!"
     spawn_player()
-    spawn_coins()
-    update_score_label()
+    spawn_targets()
+    update_info()
 
 func spawn_player() -> void:
     if player_scene == null:
@@ -36,31 +30,30 @@ func spawn_player() -> void:
     player = player_scene.instantiate() as CharacterBody3D
     player.position = Vector3.ZERO
     player_spawn.add_child(player)
-    if follow_camera:
-        follow_camera.set_target(player)
+    if hotbar and player.has_method("set_hotbar"):
+        player.set_hotbar(hotbar)
 
-func spawn_coins() -> void:
-    if coin_scene == null:
-        push_warning("Coin scene not assigned.")
+func spawn_targets() -> void:
+    if target_scene == null:
+        push_warning("Target scene not assigned.")
         return
-    coins_remaining = coin_positions.size()
-    for coin_position in coin_positions:
-        var coin := coin_scene.instantiate()
-        coin.position = coin_position
-        coins_parent.add_child(coin)
-        coin.collected.connect(_on_coin_collected)
-    if coins_remaining == 0:
-        message_label.text = "Add positions to coin_positions to play."
+    targets_remaining = 0
+    for target_position in target_positions:
+        var target := target_scene.instantiate()
+        target.position = target_position
+        targets_parent.add_child(target)
+        if target.has_signal("destroyed"):
+            target.destroyed.connect(_on_target_destroyed)
+        targets_remaining += 1
 
-func _on_coin_collected() -> void:
-    score += 1
-    coins_remaining -= 1
-    update_score_label()
-    if coins_remaining <= 0:
-        message_label.text = "Nice! Press R to play again."
+func _on_target_destroyed() -> void:
+    targets_remaining = max(targets_remaining - 1, 0)
+    update_info()
+    if targets_remaining == 0:
+        info_label.text = "All targets cleared! Press R to reset."
 
-func update_score_label() -> void:
-    score_label.text = "Coins: %d / %d" % [score, coin_positions.size()]
+func update_info() -> void:
+    info_label.text = "Targets remaining: %d" % targets_remaining
 
 func _unhandled_input(event: InputEvent) -> void:
     if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R:
