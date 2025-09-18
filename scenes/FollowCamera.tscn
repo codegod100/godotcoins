@@ -1,0 +1,12 @@
+[gd_scene load_steps=2 format=3 uid="uid://bjw40mudsivo"]
+
+[ext_resource type="Script" path="res://scripts/components/follow_camera.gd" id="1"]
+
+[node name="FollowCamera" type="Node3D"]
+script = ExtResource("1")
+offset = Vector3(0, 6, -8)
+follow_speed = 5.0
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.939693, 0.34202, 0, -0.34202, 0.939693, 0, 0, 0)
+fov = 65.0
